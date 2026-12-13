@@ -1,0 +1,33 @@
+{
+    "model_1": {
+        "task": "FoG Detection",
+        "algorithm": "XGBoost",
+        "features": 360,
+        "input_shape": [
+            120,
+            24
+        ],
+        "decision_threshold": 0.1,
+        "classes": {
+            "0": "No FoG",
+            "1": "FoG"
+        }
+    },
+    "model_2": {
+        "task": "FoG Severity Estimation",
+        "algorithm": "LightGBM",
+        "features": 240,
+        "input_shape": [
+            120,
+            24
+        ],
+        "classes": {
+            "0": "Shuffling",
+            "1": "Trembling",
+            "2": "Akinesia"
+        },
+        "scaler": "fog_severity_scaler.pkl"
+    },
+    "validation": "22-fold Leave-One-Subject-Out",
+    "training": "All available participants"
+}
