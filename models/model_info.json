@@ -15,18 +15,25 @@
     },
     "model_2": {
         "task": "FoG Severity Estimation",
-        "algorithm": "LightGBM",
-        "features": 240,
-        "input_shape": [
-            120,
-            24
+        "algorithm": "Ordinal XGBoost",
+        "features": 50,
+        "original_features": 240,
+        "feature_selection": "Top 50 using average XGBoost feature importance",
+        "scaler": null,
+        "classifiers": [
+            "Severity > 1",
+            "Severity > 2"
         ],
-        "classes": {
-            "0": "Shuffling",
-            "1": "Trembling",
-            "2": "Akinesia"
+        "class_weights": {
+            "classifier_1": 0.75,
+            "classifier_2": 1.0
         },
-        "scaler": "fog_severity_scaler.pkl"
+        "classes": {
+            "1": "Shuffling",
+            "2": "Trembling",
+            "3": "Akinesia"
+        },
+        "model_file": "fog_severity_xgboost.pkl"
     },
     "validation": "22-fold Leave-One-Subject-Out",
     "training": "All available participants"
