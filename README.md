@@ -1,22 +1,22 @@
 # Wearable Sensor-Based Freezing of Gait Detection and Severity Estimation
 
-## Selected Models and Performance
+## Final Model Performance
 
-This project uses two classical machine learning models to detect Freezing of Gait (FoG) and estimate its severity in people with Parkinson's disease.
+This project develops two participant-independent machine learning models using wearable IMU signals from people with Parkinson's disease.
 
-| Task | Selected Model | Input Features | Accuracy | F1-score |
+| Task | Final Selected Model | Input Features | Accuracy | Main F1-score |
 |---|---|---:|---:|---:|
 | FoG Detection | **XGBoost** | 360 | **85.12%** | **67.39%** |
-| FoG Severity Estimation | **LightGBM** | 240 | **71.86%** | **41.56% (Macro)** |
+| FoG Severity Estimation | **Ordinal XGBoost** | 50 selected from 240 | **67.71%** | **47.63% (Macro)** |
 
-### Model 1: FoG Detection — XGBoost
+### Model 1 — FoG Detection: XGBoost
 
 | Metric | Result |
 |---|---:|
-| Accuracy | 85.12% |
+| Accuracy | **85.12%** |
 | Precision | 59.90% |
 | Recall | 77.02% |
-| F1-score | 67.39% |
+| F1-score | **67.39%** |
 | Specificity | 87.14% |
 | Balanced Accuracy | 82.08% |
 | MCC | 0.5871 |
@@ -25,30 +25,36 @@ This project uses two classical machine learning models to detect Freezing of Ga
 
 **Objective:** Classify each sensor window as either No FoG or FoG.
 
-### Model 2: FoG Severity Estimation — LightGBM
+### Model 2 — FoG Severity Estimation: Ordinal XGBoost
 
 | Metric | Result |
 |---|---:|
-| Accuracy | 71.86% |
-| Macro Precision | 43.64% |
-| Macro Recall | 40.96% |
-| Macro F1-score | 41.56% |
-| Weighted F1-score | 69.31% |
-| Balanced Accuracy | 40.96% |
-| MCC | 0.2233 |
-| Macro ROC-AUC | 0.6913 |
-| Macro PR-AUC | 0.4532 |
+| Accuracy | **67.71%** |
+| Macro Precision | 47.28% |
+| Macro Recall | 50.39% |
+| Macro F1-score | **47.63%** |
+| Weighted F1-score | 70.22% |
+| Balanced Accuracy | 50.39% |
+| MCC | 0.3116 |
+| Mean Participant Accuracy | 51.13% |
+| Mean Participant Macro F1 | 23.92% |
+
+**Severity-wise performance**
+
+| Severity | Precision | Recall | F1-score | Correct |
+|---|---:|---:|---:|---:|
+| Shuffling | 0.11 | 0.27 | 0.16 | 12/44 |
+| Trembling | 0.44 | 0.48 | 0.46 | 91/191 |
+| Akinesia | 0.86 | 0.76 | 0.81 | 501/657 |
 
 **Objective:** Classify FoG-positive windows into Shuffling, Trembling, or Akinesia.
 
-### Validation Methodology
+### Validation Summary
 
-- 22 participants.
-- Leave-One-Subject-Out (LOSO) cross-validation.
-- Nested participant-group validation for FoG detection.
-- Participant-wise LOSO evaluation for severity estimation.
-
-**Important:** These are cross-validation results, not results from an independent external dataset. Severity estimation remains challenging because of substantial class imbalance, particularly in the Shuffling category.
+- FoG detection was evaluated using nested participant-wise validation across 22 participants.
+- Severity estimation was evaluated using participant-wise Leave-One-Subject-Out (LOSO) validation across 15 participants with FoG-positive severity windows.
+- These are cross-validation results, not results from an independent external dataset.
+- Severity estimation remains challenging because of substantial class imbalance, particularly in the Shuffling category.
 
 ---
 
@@ -70,7 +76,7 @@ The framework uses accelerometer and gyroscope signals from multiple body locati
 - Develop a wearable sensor-based FoG detection framework.
 - Extract meaningful statistical and frequency-domain features from IMU signals.
 - Develop a binary classification model for FoG detection.
-- Develop a multiclass classification model for FoG severity estimation.
+- Develop a three-class classification model for FoG severity estimation.
 - Compare multiple classical machine learning algorithms.
 - Evaluate generalization to unseen participants.
 - Investigate the effect of class imbalance on model performance.
@@ -80,18 +86,14 @@ The framework uses accelerometer and gyroscope signals from multiple body locati
 
 ### FoG-STAR Dataset
 
-This project uses the **FoG-STAR dataset**, available through Zenodo.
+This project uses the **FoG-STAR dataset**, available through [Zenodo record 17838806](https://zenodo.org/records/17838806).
 
-- Dataset: FoG-STAR
-- Zenodo record: [17838806](https://zenodo.org/records/17838806)
 - Participants: 22 people with Parkinson's disease.
 - Sensor sampling frequency: 60 Hz.
 - IMU sensors: 4.
 - Total sensor channels: 24.
 
 ### Sensor Configuration
-
-Each participant was equipped with four wearable IMU sensors:
 
 | Sensor | Location |
 |---|---|
@@ -188,15 +190,16 @@ Only documented activities from 1 to 7 were retained.
 
 Missing values were identified across the 24 sensor channels. Missingness was not uniformly distributed across participants; some participants had substantially more missing sensor measurements than others.
 
-For the initial complete-case baseline, rows containing missing values in any of the 24 sensor channels were removed.
+For the complete-case baseline, rows containing missing values in any of the 24 sensor channels were removed.
 
 - Samples before complete-case filtering: 323,830
 - Incomplete samples removed: 47,618
-- Complete sensor samples: 276,212
+- Complete sensor samples before temporal reconstruction: 276,212
 
 ### 4.3 Temporal Gap Investigation
 
 After removing incomplete rows, a temporal discontinuity was identified in:
+
 - Participant: 9
 - Session: 1
 - Task: 6
@@ -206,6 +209,7 @@ Six missing sensor timestamps were reconstructed using linear interpolation betw
 The reconstructed rows were retained for sensor continuity, but their FoG and severity labels were left unknown. Any supervised learning window containing one of these unlabeled rows was excluded.
 
 After reconstruction and complete-case filtering:
+
 - Cleaned samples: 276,218
 - Missing sensor values: 0
 - Missing FoG/severity labels: 6
@@ -213,6 +217,7 @@ After reconstruction and complete-case filtering:
 ### 4.4 Data Integrity Checks
 
 The following checks were performed:
+
 - Duplicate row detection.
 - Data type verification.
 - Infinite value detection.
@@ -373,11 +378,11 @@ Statistical and frequency-domain features were concatenated.
 
 Final combined feature matrix: `X_combined.shape = (4469, 360)`.
 
-The combined feature representation is used for FoG detection. The statistical feature representation is used for severity estimation.
+The combined feature representation is used for FoG detection. The statistical feature representation is used for severity estimation. For the final severity model, 50 features are selected within each training fold.
 
 ## 7. Machine Learning Architecture
 
-The project contains two independent classification tasks.
+The project contains two separate classification tasks.
 
 ### Model 1: FoG Detection
 
@@ -399,7 +404,9 @@ The final selected algorithm is **XGBoost**.
 
 **Objective:** Estimate the severity category of a FoG-positive window.
 
-- Input: 240 statistical features.
+- Input: Statistical features extracted from FoG-positive windows.
+- Initial feature set: 240 statistical features.
+- Final model: 50 selected features.
 - Training data: FoG-positive windows only.
 - Output: Three-class classification.
 
@@ -408,13 +415,16 @@ Classes:
 - Trembling
 - Akinesia
 
-Algorithms evaluated:
+Algorithms and approaches evaluated:
 - Random Forest
 - Support Vector Machine (SVM)
 - XGBoost
 - LightGBM
+- CatBoost
+- Ordinal variants of Random Forest, SVM, LightGBM, and XGBoost
+- LightGBM regression with rounded class predictions
 
-The selected baseline algorithm is **LightGBM**.
+The final selected algorithm is **Ordinal XGBoost**.
 
 The severity model is evaluated separately from the FoG detection model. Its reported performance does not represent the performance of an end-to-end two-stage prediction pipeline.
 
@@ -422,23 +432,26 @@ The severity model is evaluated separately from the FoG detection model. Its rep
 
 ### Leave-One-Subject-Out Cross-Validation (LOSO)
 
-The dataset contains 22 participants. To evaluate whether the models generalize to unseen participants, Leave-One-Subject-Out cross-validation was used.
+Participant-wise Leave-One-Subject-Out validation was used to evaluate whether the models generalize to unseen participants.
 
-The process consists of 22 folds. For each fold:
+For each fold:
 
 1. One participant is held out for testing.
-2. The remaining 21 participants are used for training.
+2. All remaining eligible participants are used for training.
 3. A fresh model is trained.
 4. Predictions are generated for the held-out participant.
-5. The process is repeated until every participant has been used for testing.
+5. The process is repeated until every eligible participant has been tested.
 
 This approach prevents windows from the same participant appearing in both the training and test sets.
 
 It is more appropriate than a random window-level split because overlapping windows from the same participant can otherwise introduce data leakage.
 
+- Model 1: 22 participant folds.
+- Model 2: 15 participant folds with FoG-positive severity windows.
+
 ### Threshold Selection for FoG Detection
 
-For the nested FoG detection experiments, the classification threshold was selected using an inner participant-group validation split.
+For the nested FoG detection experiments, the classification threshold was selected using inner participant-group validation.
 
 The selected threshold was 0.10 across the 22 XGBoost folds.
 
@@ -447,6 +460,17 @@ The threshold is applied to the predicted FoG probability:
 `FoG = 1 if probability >= 0.10`
 
 This prioritizes detecting more FoG windows, although it also increases false positives.
+
+### Feature Selection and Model Selection for Severity
+
+Severity feature selection was performed using only the training participants within each outer LOSO fold. The top 50 features were selected from the statistical feature set for that fold.
+
+The ordinal approach uses two cumulative binary classification tasks:
+
+- First classifier: predicts whether severity is greater than 1 (Trembling or Akinesia).
+- Second classifier: predicts whether severity is greater than 2 (Akinesia).
+
+The two cumulative predictions are combined to produce the three severity classes.
 
 ### Evaluation Metrics
 
@@ -469,14 +493,12 @@ For severity estimation:
 - Weighted F1-score
 - Balanced Accuracy
 - Matthews Correlation Coefficient (MCC)
-- Macro ROC-AUC
-- Macro PR-AUC
 
 Macro metrics are particularly important for severity estimation because the three severity classes are highly imbalanced.
 
 ## 9. Model 1 Results: FoG Detection
 
-The following results use the 360-feature combined representation and nested LOSO evaluation.
+The following results use the 360-feature combined representation and nested participant-wise evaluation.
 
 | Metric | Random Forest | SVM | XGBoost |
 |---|---:|---:|---:|
@@ -509,71 +531,272 @@ XGBoost was selected because it provided the strongest overall balance between d
 
 ## 10. Model 2 Results: FoG Severity Estimation
 
-The severity models were trained using statistical features extracted from FoG-positive windows.
+The severity models were trained using statistical features extracted from FoG-positive windows. The initial comparison included direct multiclass models and alternative ordinal approaches. Further experiments focused on improving XGBoost.
 
-### Model Comparison
+### 10.1 Algorithm Comparison
 
-| Metric | Random Forest | XGBoost | SVM | LightGBM |
-|---|---:|---:|---:|---:|
-| Accuracy | 70.00% | 68.72% | 64.57% | **71.86%** |
-| Macro Precision | 42.00% | 41.15% | 41.92% | **43.64%** |
-| Macro Recall | 41.00% | 40.15% | **41.92%** | 40.96% |
-| Macro F1-score | 41.00% | 40.47% | 41.45% | **41.56%** |
-| Weighted F1-score | 69.00% | 67.68% | 66.98% | **69.31%** |
-| Balanced Accuracy | 41.00% | 40.15% | **41.92%** | 40.96% |
-| MCC | 0.1926 | 0.1926 | **0.2264** | 0.2233 |
+| Model | Accuracy | Macro Precision | Macro Recall | Macro F1 | Weighted F1 | Balanced Accuracy | MCC |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Random Forest (baseline) | 70.00% | 42.00% | 41.00% | 41.00% | 69.00% | 41.00% | 0.1926 |
+| XGBoost (ordinal baseline) | 68.16% | 46.61% | 49.44% | 46.97% | 69.84% | 49.44% | 0.2869 |
+| LightGBM (multiclass) | 71.86% | 43.64% | 40.96% | 41.56% | 69.31% | 40.96% | 0.2233 |
+| CatBoost (multiclass) | 66.14% | 43.80% | 44.54% | 43.48% | 68.70% | 44.54% | 0.2679 |
+| Ordinal LightGBM | 68.95% | 43.26% | 43.72% | 43.35% | 69.23% | 43.72% | 0.2604 |
+| LightGBM regression | 54.48% | 45.08% | 40.47% | 36.18% | 57.25% | 40.47% | 0.1675 |
+| Ordinal Random Forest | 70.96% | 44.72% | 44.10% | 44.37% | 70.47% | 44.10% | 0.2703 |
+| Ordinal SVM | 71.86% | 41.51% | 42.30% | 41.86% | 70.20% | 42.30% | 0.2598 |
 
-### Selected Baseline: LightGBM
+### 10.2 XGBoost Feature-Selection Experiments
 
-LightGBM achieved the highest accuracy, macro precision, macro F1-score, and weighted F1-score among the evaluated severity models.
+Feature selection was evaluated using different numbers of selected statistical features.
 
-However, the overall differences between the algorithms were small.
+| Selected Features | Accuracy | Macro F1 | Balanced Accuracy | MCC |
+|---:|---:|---:|---:|---:|
+| 50 | 71.41% | 47.12% | 47.65% | 0.3437 |
+| 100 | 70.63% | 46.24% | 47.21% | 0.3427 |
+| 150 | 68.83% | 43.91% | 44.41% | 0.2797 |
+| 200 | 70.85% | 45.95% | 46.81% | 0.3333 |
+| 240 | 69.96% | 44.39% | 44.80% | 0.2980 |
 
-### LightGBM Class-Level Performance
+The top-50 feature configuration was retained for further XGBoost experiments.
 
-| Severity | Precision | Recall | F1-score |
+### 10.3 XGBoost Hyperparameter and Class-Weight Experiments
+
+Additional XGBoost experiments investigated:
+- Model depth and minimum child weight.
+- Regularization and split constraints.
+- Class-weight multipliers for the two cumulative classifiers.
+- Threshold optimization.
+
+The experiments showed trade-offs between overall macro F1 and recognition of the minority Shuffling class.
+
+An earlier weight configuration (1.25/1.0) achieved a Macro F1 of 47.94%, while the final selected configuration (0.75/1.0) achieved a Macro F1 of 47.63%. The final configuration was retained because it provided higher Shuffling recall (27.27% versus 20.45%) and higher balanced accuracy (50.39% versus 49.72%).
+
+These configurations were compared using the same participant-wise LOSO evaluation framework. Their results should therefore be interpreted as model-selection results rather than an independent final performance estimate.
+
+### 10.4 Final Selected Model: Ordinal XGBoost
+
+The final selected severity model is Ordinal XGBoost with 50 fold-wise selected features.
+
+| Metric | Result |
+|---|---:|
+| Accuracy | **67.71%** |
+| Macro Precision | 47.28% |
+| Macro Recall | 50.39% |
+| Macro F1-score | **47.63%** |
+| Weighted F1-score | 70.22% |
+| Balanced Accuracy | 50.39% |
+| MCC | 0.3116 |
+
+### 10.5 Class-Level Performance
+
+| Severity | Precision | Recall | F1-score | Support | Correct |
+|---|---:|---:|---:|---:|---:|
+| Shuffling | 0.11 | 0.27 | 0.16 | 44 | 12 |
+| Trembling | 0.44 | 0.48 | 0.46 | 191 | 91 |
+| Akinesia | 0.86 | 0.76 | 0.81 | 657 | 501 |
+
+### 10.6 Confusion Matrix
+
+Rows represent actual classes and columns represent predicted classes.
+
+| Actual / Predicted | Shuffling | Trembling | Akinesia |
 |---|---:|---:|---:|
-| Shuffling | 0.10 | 0.07 | 0.08 |
-| Trembling | 0.42 | 0.27 | 0.33 |
-| Akinesia | 0.79 | 0.89 | 0.84 |
+| Shuffling | 12 | 23 | 9 |
+| Trembling | 29 | 91 | 71 |
+| Akinesia | 64 | 92 | 501 |
 
-The model performs considerably better on Akinesia than on the other two categories.
+### 10.7 Participant-Wise Results
 
-Only 3 out of 44 Shuffling windows were correctly identified.
+| Participant | Windows | Accuracy | Macro F1 |
+|---:|---:|---:|---:|
+| 1 | 177 | 71.19% | 0.2980 |
+| 2 | 304 | 85.86% | 0.3362 |
+| 3 | 89 | 49.44% | 0.3247 |
+| 4 | 5 | 80.00% | 0.2963 |
+| 5 | 6 | 83.33% | 0.3030 |
+| 9 | 26 | 7.69% | 0.0533 |
+| 11 | 60 | 53.33% | 0.3317 |
+| 12 | 11 | 54.55% | 0.2500 |
+| 13 | 3 | 33.33% | 0.1667 |
+| 15 | 62 | 64.52% | 0.2614 |
+| 16 | 2 | 0.00% | 0.0000 |
+| 19 | 117 | 58.97% | 0.3156 |
+| 20 | 17 | 64.71% | 0.2619 |
+| 21 | 5 | 60.00% | 0.3889 |
+| 22 | 8 | 0.00% | 0.0000 |
 
-This demonstrates that severity estimation remains a challenging part of the framework.
+- Mean participant accuracy: **51.13%**
+- Mean participant macro F1: **23.92%**
 
-### Class Imbalance Experiments
-
-Additional experiments were performed using:
-- SMOTE with LightGBM.
-- Custom class weights with LightGBM.
-
-Neither approach produced a meaningful overall improvement over the original LightGBM baseline.
-
-Therefore, the original LightGBM configuration was retained as the selected baseline.
+The pooled metrics are influenced by participants with more windows. Participants 1 and 2 contribute 481 of the 892 severity windows. Participant-level results also vary considerably, and some participants have very few windows. These factors should be considered when interpreting generalization.
 
 ## 11. Final Model Selection
 
-| Task | Selected Algorithm | Input Features | Output |
-|---|---|---:|---|
-| FoG Detection | XGBoost | 360 | No FoG / FoG |
-| FoG Severity Estimation | LightGBM | 240 | Shuffling / Trembling / Akinesia |
+| Task | Selected Algorithm | Input Representation | Accuracy | F1-score |
+|---|---|---|---:|---:|
+| FoG Detection | **XGBoost** | 360 combined features | 85.12% | 67.39% |
+| FoG Severity Estimation | **Ordinal XGBoost** | 50 selected statistical features | 67.71% | 47.63% Macro |
 
 ### Why XGBoost for FoG Detection?
 
-- Highest overall F1-score.
-- Highest precision among the evaluated models.
-- Highest specificity.
+- Highest overall F1-score among the evaluated detection models.
+- Highest precision and specificity.
 - Highest MCC.
 - Highest ROC-AUC and PR-AUC.
+- Strong overall balance between detecting FoG and controlling false positives.
 
-### Why LightGBM for Severity Estimation?
+### Why Ordinal XGBoost for Severity Estimation?
 
-- Highest accuracy.
-- Highest macro precision.
-- Highest macro F1-score.
-- Highest weighted F1-score.
-- Lightweight gradient-boosting approach.
+- Highest macro F1 among the final selected XGBoost configurations considered for the chosen trade-off.
+- Uses the ordinal relationship between Shuffling, Trembling, and Akinesia through two cumulative classification tasks.
+- Fold-wise feature selection reduces the input from 240 statistical features to 50 selected features.
+- Improved Shuffling recall compared with several earlier severity models.
 
-The severity model should still be considered a baseline because its performance on the minority classes is limited.
+The severity model remains limited in its recognition of Shuffling. Its overall accuracy should not be interpreted as equally reliable performance across all three severity classes.
+
+## 12. Project Structure
+
+```text
+FoG Detection/
+│
+├── data/
+│   ├── clinical_data.csv
+│   ├── sensor_data.csv
+│   └── README.txt
+│
+├── models/
+│   └── (trained model artifacts, if exported)
+│
+├── results/
+│   ├── model1_results.csv
+│   ├── model1_final.csv
+│   ├── model2_results.csv
+│   └── model2_final.csv
+│
+├── prep.ipynb
+├── .gitignore
+└── README.md
+```
+
+### Directory Description
+
+**data/**  
+Contains the original dataset files.
+
+**models/**  
+Intended to contain trained model artifacts and associated metadata when exported.
+
+**results/**  
+Contains the model comparison results and final selected model metrics as CSV files.
+
+**prep.ipynb**  
+Contains the preprocessing, exploratory analysis, window generation, feature extraction, model training, validation, and evaluation workflow.
+
+## 13. Technologies and Libraries
+
+| Technology | Purpose |
+|---|---|
+| Python | Main programming language |
+| NumPy | Numerical computation |
+| Pandas | Dataset processing |
+| SciPy | Statistical and signal-processing operations |
+| Matplotlib | Data visualization |
+| Seaborn | Exploratory data visualization |
+| Scikit-learn | Machine learning and evaluation |
+| XGBoost | FoG detection and final FoG severity estimation |
+| LightGBM | Severity model comparison experiments |
+| CatBoost | Severity model comparison experiments |
+| Jupyter Notebook | Development and experimentation |
+| Joblib | Model serialization |
+
+## 14. Current Limitations
+
+The following limitations should be considered when interpreting the results.
+
+### 14.1 Limited Participant Count
+
+The dataset contains 22 participants. Although LOSO validation evaluates participant-independent generalization, a larger and more diverse dataset is needed to establish stronger evidence.
+
+### 14.2 Class Imbalance
+
+The severity dataset contains only 44 Shuffling windows, compared with 657 Akinesia windows.
+
+This makes reliable Shuffling classification difficult.
+
+### 14.3 Missing Sensor Data
+
+Some participants have substantial sensor missingness.
+
+Complete-case filtering may introduce selection bias because the removed samples may not be representative of the original recordings.
+
+### 14.4 Severity Classification Performance
+
+The severity model performs substantially better for Akinesia than for Shuffling and Trembling.
+
+Its overall accuracy should not be interpreted as equally reliable performance across all severity classes.
+
+### 14.5 Participant-Level Generalization
+
+The mean participant accuracy and mean participant macro F1 are lower than the pooled window-level metrics. This indicates that performance varies across participants.
+
+Some participants contribute very few windows, making their individual metrics unstable. The pooled metrics are also influenced more heavily by participants with larger numbers of windows.
+
+### 14.6 Window-Level Classification
+
+The current framework performs classification on two-second windows.
+
+It does not yet establish the exact onset and offset of individual FoG episodes.
+
+### 14.7 Early FoG Prediction
+
+The current system detects FoG within a window using its annotations.
+
+It has not yet been validated as an early-warning system that predicts FoG before an episode begins.
+
+### 14.8 External Validation
+
+The current evaluation uses participants from one dataset.
+
+Testing on an independent dataset is necessary to assess performance across different recording environments, sensor configurations, and participant populations.
+
+### 14.9 Model-Selection Bias
+
+Multiple feature-selection, hyperparameter, and class-weight experiments were compared using the same participant-wise LOSO framework. The reported selected-model results are therefore model-selection results and may be optimistic.
+
+A properly nested evaluation with model selection confined to inner folds, or evaluation on an independent participant cohort, is required for a stronger unbiased estimate of generalization.
+
+### 14.10 Separate Evaluation of the Two Models
+
+FoG detection and severity estimation were evaluated as separate tasks. Severity metrics were calculated only on FoG-positive windows.
+
+The reported metrics do not represent the performance of a complete end-to-end system in which the detection model first identifies FoG and the severity model then classifies it.
+
+## 15. Future Work
+
+Potential extensions include:
+
+- Improving minority-class severity classification, particularly Shuffling.
+- Investigating alternative feature representations.
+- Evaluating different window durations and overlap ratios.
+- Studying participant-specific versus participant-independent performance.
+- Investigating early FoG prediction if suitable temporal annotations are available.
+- Evaluating generalization using an independent dataset.
+- Examining the effect of individual sensor locations and sensor combinations.
+- Investigating whether clinical information can improve severity estimation.
+- Performing nested participant-wise model selection to obtain a less biased performance estimate.
+
+## 16. Research Summary
+
+This project presents a wearable IMU-based machine learning framework for detecting Freezing of Gait and estimating its severity in people with Parkinson's disease.
+
+The framework uses four wearable sensors, statistical and frequency-domain feature extraction, and classical machine learning algorithms.
+
+Two separate models were selected:
+
+1. **XGBoost** for binary FoG detection, achieving an accuracy of **85.12%** and an F1-score of **67.39%** under nested participant-wise evaluation.
+2. **Ordinal XGBoost** for three-class FoG severity estimation, achieving an accuracy of **67.71%** and a macro F1-score of **47.63%** in participant-wise LOSO evaluation.
+
+The results indicate that wearable IMU signals can support participant-independent FoG detection. However, distinguishing between severity categories, particularly the minority Shuffling class, remains challenging.
+
+The evaluation also highlights the importance of participant-level generalization, class imbalance, and independent validation when developing wearable-sensor-based systems for Parkinson's disease monitoring.

@@ -1,0 +1,12 @@
+Metric,Value
+Algorithm,XGBoost
+Validation,Nested Leave-One-Subject-Out
+Accuracy,0.8512
+Precision,0.599
+Recall,0.7702
+F1-score,0.6739
+Specificity,0.8714
+Balanced Accuracy,0.8208
+MCC,0.5871
+ROC-AUC,0.9104
+PR-AUC,0.7218

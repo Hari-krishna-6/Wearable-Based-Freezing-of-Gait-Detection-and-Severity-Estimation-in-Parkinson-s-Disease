@@ -1,0 +1,38 @@
+Metric,Value
+Algorithm,Ordinal XGBoost
+Validation,15-fold Participant-wise LOSO
+Selected Features,50
+Model 1 Target,Severity > 1
+Model 2 Target,Severity > 2
+Model 1 Positive Weight,0.75
+Model 2 Positive Weight,1.0
+n_estimators,200
+max_depth,3
+learning_rate,0.05
+min_child_weight,5
+gamma,0.2
+subsample,0.8
+colsample_bytree,0.8
+reg_alpha,0.5
+reg_lambda,10
+Accuracy,0.67713
+Macro Precision,0.47278
+Macro Recall,0.503908
+Macro F1,0.476294
+Weighted F1,0.702248
+Balanced Accuracy,0.503908
+MCC,0.311551
+Shuffling Precision,0.11
+Shuffling Recall,0.27
+Shuffling F1,0.16
+Shuffling Support,44
+Trembling Precision,0.44
+Trembling Recall,0.48
+Trembling F1,0.46
+Trembling Support,191
+Akinesia Precision,0.86
+Akinesia Recall,0.76
+Akinesia F1,0.81
+Akinesia Support,657
+Mean Participant Accuracy,0.5113
+Mean Participant Macro F1,0.2392
